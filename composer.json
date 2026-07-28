@@ -1,0 +1,43 @@
+{
+    "name": "thoughtco/statamic-cloudflare-images",
+    "description": "A {{ cfimage }} Statamic tag that serves and transforms images via a Cloudflare Worker (R2 + Workers Images binding) instead of Glide/GD on the app server.",
+    "autoload": {
+        "psr-4": {
+            "Thoughtco\\StatamicCloudflareImages\\": "src"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Thoughtco\\StatamicCloudflareImages\\Tests\\": "tests"
+        }
+    },
+    "require": {
+        "php": "^8.3",
+        "statamic/cms": "^6.0"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.13",
+        "mockery/mockery": "^1.3.1",
+        "nunomaduro/collision": "^8.0",
+        "orchestra/testbench": "^10.0",
+        "pestphp/pest": "^4.0",
+        "phpunit/phpunit": "^12.0"
+    },
+    "extra": {
+        "statamic": {
+            "name": "Cloudflare Images",
+            "description": "A {{ cfimage }} tag that serves and transforms images via a Cloudflare Worker (R2 + Workers Images binding) instead of Glide/GD on the app server."
+        },
+        "laravel": {
+            "providers": [
+                "Thoughtco\\StatamicCloudflareImages\\ServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "alpha"
+}
