@@ -33,7 +33,7 @@ class PublishCfimagePresets extends Command
         $presets = config('cfimage.presets', []);
         $path = trim(config('cfimage.path'), '/');
 
-        file_put_contents("{$workerPath}/src/presets.generated.js", $this->renderPresetsFile($presets, $disks, $path));
+        file_put_contents("{$workerPath}/src/presets.generated.js", $this->renderPresetsFile($presets, $disks, $path, $this->resolveCache()));
         file_put_contents("{$workerPath}/wrangler.toml", $this->renderWranglerToml($disks, $buckets, $path));
 
         $this->components->info(sprintf(
@@ -89,11 +89,29 @@ class PublishCfimagePresets extends Command
         return $buckets;
     }
 
-    protected function renderPresetsFile(array $presets, array $disks, string $path): string
+    /**
+     * Defaults are applied per key because mergeConfigFrom() is shallow — a
+     * host app that published its config with only some of these keys would
+     * otherwise lose the rest.
+     *
+     * @return array{browserTtl: int, edgeTtl: int|null}
+     */
+    protected function resolveCache(): array
+    {
+        return [
+            'browserTtl' => (int) config('cfimage.cache.browser_ttl', 31536000),
+            'edgeTtl' => config('cfimage.cache.enabled', true)
+                ? (int) config('cfimage.cache.edge_ttl', 604800)
+                : null,
+        ];
+    }
+
+    protected function renderPresetsFile(array $presets, array $disks, string $path, array $cache): string
     {
         $presetsJson = json_encode($presets, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         $disksJson = json_encode($disks, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         $pathJson = json_encode($path);
+        $cacheJson = json_encode($cache, JSON_PRETTY_PRINT);
 
         return <<<JS
         // GENERATED FILE — do not edit by hand.
@@ -106,6 +124,9 @@ class PublishCfimagePresets extends Command
 
         // URL path prefix — must match wrangler.toml's route pattern below.
         export const routePrefix = {$pathJson};
+
+        // Cache lifetimes in seconds. `edgeTtl` is null when edge caching is off.
+        export const cacheTtl = {$cacheJson};
 
         JS;
     }
@@ -128,6 +149,8 @@ class PublishCfimagePresets extends Command
             ? "account_id = \"{$worker['account_id']}\"\n"
             : '';
 
+        $cacheEnabled = $this->resolveCache()['edgeTtl'] === null ? 'false' : 'true';
+
         return <<<TOML
         # GENERATED FILE — do not edit by hand.
         # Regenerate with `php artisan cfimage:publish` (config/cfimage.php is the source of truth).
@@ -141,6 +164,12 @@ class PublishCfimagePresets extends Command
         ]
 
         {$r2Buckets}
+
+        # Cloudflare doesn't cache Worker-generated responses unless this is on.
+        # The Worker version is part of the cache key, so each deploy starts with
+        # an empty cache (which is how preset changes take effect).
+        [cache]
+        enabled = {$cacheEnabled}
 
         [images]
         binding = "IMAGES"

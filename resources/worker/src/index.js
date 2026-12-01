@@ -1,4 +1,4 @@
-import { presets, disks, routePrefix } from './presets.generated.js';
+import { presets, disks, routePrefix, cacheTtl } from './presets.generated.js';
 
 // Glide-style `fit` values -> Workers Images binding `fit` values.
 const FIT_MAP = {
@@ -24,7 +24,23 @@ const FORMAT_MAP = {
 function notFound(reason) {
 	console.error(`cfimage 404: ${reason}`);
 
-	return new Response('Not found', { status: 404 });
+	// Without no-store the edge cache may apply heuristic freshness to this, so
+	// a missing image would keep 404ing after its source file is uploaded.
+	return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+}
+
+// Workers Cache (the [cache] block in wrangler.toml) stores responses according
+// to this header. s-maxage is the edge lifetime: it's separate from max-age so
+// a source file replaced at the same key is picked up by the edge well before
+// a browser's own copy expires.
+function cacheControl() {
+	const directives = ['public', `max-age=${cacheTtl.browserTtl}`];
+
+	if (cacheTtl.edgeTtl !== null) {
+		directives.push(`s-maxage=${cacheTtl.edgeTtl}`);
+	}
+
+	return [...directives, 'immutable'].join(', ');
 }
 
 // Must exactly match CfimageUrlBuilder::sign() in the PHP package — signs
@@ -133,7 +149,7 @@ export default {
 
 		const response = output.response();
 
-		response.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+		response.headers.set('Cache-Control', cacheControl());
 
 		return response;
 	},

@@ -76,6 +76,31 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Caching
+    |--------------------------------------------------------------------------
+    |
+    | Cloudflare doesn't cache responses a Worker generates unless Workers
+    | Cache is enabled for it. When `enabled`, a variant is transformed once
+    | and then served from the edge without running the Worker. Zone-level
+    | Cache Rules and Page Rules have no effect on this cache.
+    |
+    | Lifetimes are in seconds. `edge_ttl` bounds how long new visitors can be
+    | served an old image after its source file is replaced at the same path;
+    | `browser_ttl` bounds it for visitors who have already loaded it. Every
+    | deploy of the Worker starts with an empty edge cache.
+    |
+    | Run `php artisan cfimage:publish --deploy` after changing these.
+    |
+    */
+
+    'cache' => [
+        'enabled' => env('CFIMAGE_CACHE_ENABLED', true),
+        'edge_ttl' => env('CFIMAGE_EDGE_TTL', 604800),
+        'browser_ttl' => env('CFIMAGE_BROWSER_TTL', 31536000),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Source Disks
     |--------------------------------------------------------------------------
     |

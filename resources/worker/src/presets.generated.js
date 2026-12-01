@@ -8,3 +8,9 @@ export const disks = {};
 
 // URL path prefix — must match wrangler.toml's route pattern below.
 export const routePrefix = "cfimage";
+
+// Cache lifetimes in seconds. `edgeTtl` is null when edge caching is off.
+export const cacheTtl = {
+    "browserTtl": 31536000,
+    "edgeTtl": 604800
+};
